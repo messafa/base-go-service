@@ -4,7 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"go-service/model"
+	"go-service/model/dto"
+	"go-service/model/enum"
 	"go-service/usecase"
 	"go-service/utils"
 
@@ -12,12 +13,12 @@ import (
 )
 
 type UserHandler struct {
-	usecase usecase.UserUsecase
+	usecase *usecase.UserUsecase  // pointer هنا
 }
 
 var validate = validator.New()
 
-func NewUserHandler(u usecase.UserUsecase) *UserHandler {
+func NewUserHandler(u *usecase.UserUsecase) *UserHandler {
 	return &UserHandler{usecase: u}
 }
 
@@ -31,17 +32,26 @@ func NewUserHandler(u usecase.UserUsecase) *UserHandler {
 // @Failure 500 {string} string "Internal error"
 // @Router /users [post]
 func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
-	var user model.User
-	if err := json.NewDecoder(r.Body).Decode(&user); err != nil {
+	var userDTO dto.CreateUserDTO
+	if err := json.NewDecoder(r.Body).Decode(&userDTO); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(model.Response{
+		json.NewEncoder(w).Encode(dto.UserResponseDTO{
 			Status:  "error",
 			Message: "JSON غير صالح",
 		})
 		return
 	}
 
-	if err := validate.Struct(user); err != nil {
+	// ✅ Default values
+	if userDTO.Sex == "" {
+		userDTO.Sex = enum.Female
+	}
+	if userDTO.Status == "" {
+		userDTO.Status = enum.Inactive
+	}
+
+	// Validate struct
+	if err := validate.Struct(userDTO); err != nil {
 		errs := err.(validator.ValidationErrors)
 		messages := make(map[string]string)
 		for _, e := range errs {
@@ -54,7 +64,7 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		}
 
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(model.Response{
+		json.NewEncoder(w).Encode(dto.UserResponseDTO{
 			Status:  "error",
 			Message: "خطأ في البيانات",
 			Data:    messages,
@@ -62,16 +72,20 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.usecase.CreateUser(user); err != nil {
+	// Create user
+	user, err := h.usecase.CreateUser(userDTO)
+	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(model.Response{
+		json.NewEncoder(w).Encode(dto.UserResponseDTO{
 			Status:  "error",
 			Message: err.Error(),
 		})
 		return
 	}
 
-	json.NewEncoder(w).Encode(model.Response{
+	// Success response
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(dto.UserResponseDTO{
 		Status:  "success",
 		Message: "تم إنشاء المستخدم بنجاح",
 		Data:    user,
@@ -89,7 +103,7 @@ func (h *UserHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
 	users, err := h.usecase.GetUsers()
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(model.Response{
+		json.NewEncoder(w).Encode(dto.UserResponseDTO{
 			Status:  "error",
 			Message: err.Error(),
 		})
@@ -99,8 +113,7 @@ func (h *UserHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	if len(users) == 0 {
-		// جدول فارغ
-		json.NewEncoder(w).Encode(model.Response{
+		json.NewEncoder(w).Encode(dto.UserResponseDTO{
 			Status:  "success",
 			Message: "لا يوجد مستخدمين حتى الآن",
 			Count:   0,
@@ -109,8 +122,7 @@ func (h *UserHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// جدول يحتوي بيانات
-	json.NewEncoder(w).Encode(model.Response{
+	json.NewEncoder(w).Encode(dto.UserResponseDTO{
 		Status:  "success",
 		Message: "تم جلب المستخدمين بنجاح",
 		Count:   len(users),

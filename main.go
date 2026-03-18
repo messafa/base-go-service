@@ -16,8 +16,8 @@ func main() {
 	db := config.ConnectDB()
 
 	userRepo := repository.NewUserRepository(db)
-	userUsecase := usecase.NewUserUsecase(userRepo)
-	userHandler := httpDelivery.NewUserHandler(userUsecase)
+	userUsecase := usecase.NewUserUsecase(userRepo) 
+	userHandler := httpDelivery.NewUserHandler(userUsecase) 
 
 	httpDelivery.RegisterRoutes(userHandler)
 

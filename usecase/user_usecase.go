@@ -2,27 +2,43 @@ package usecase
 
 import (
 	"go-service/model"
+	"go-service/model/dto"
 	"go-service/repository"
 )
 
-type UserUsecase interface {
-	CreateUser(user model.User) error
-	GetUsers() ([]model.User, error)
-}
-
-type userUsecase struct {
+// UserUsecase struct
+type UserUsecase struct {
 	repo repository.UserRepository
 }
 
-func NewUserUsecase(r repository.UserRepository) UserUsecase {
-	return &userUsecase{repo: r}
+// NewUserUsecase
+func NewUserUsecase(repo repository.UserRepository) *UserUsecase {
+	return &UserUsecase{repo: repo}
 }
 
-func (u *userUsecase) CreateUser(user model.User) error {
-	// هنا ممكن تضيف validation أو business logic
-	return u.repo.Create(user)
+// CreateUser ينشئ مستخدم جديد ويرجع (User, error)
+func (u *UserUsecase) CreateUser(userDTO dto.CreateUserDTO) (model.User, error) {
+	// تحويل DTO إلى Model
+	user := model.User{
+	Name:     userDTO.Name,
+	Email:    userDTO.Email,
+	Password: userDTO.Password,
+	Sex:      string(userDTO.Sex),
+	Status:   string(userDTO.Status),
+	Phone:    userDTO.Phone,
+	Birthday: userDTO.Birthday,
 }
 
-func (u *userUsecase) GetUsers() ([]model.User, error) {
+	// حفظ المستخدم في الـ Repository
+	err := u.repo.Create(user)
+	if err != nil {
+		return model.User{}, err
+	}
+
+	return user, nil
+}
+
+
+func (u *UserUsecase) GetUsers() ([]model.User, error) {
 	return u.repo.GetAll()
 }
