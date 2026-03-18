@@ -37,7 +37,7 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(dto.UserResponseDTO{
 			Status:  "error",
-			Message: "JSON غير صالح",
+			Message: "JSON not valid",
 		})
 		return
 	}
@@ -66,7 +66,7 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(dto.UserResponseDTO{
 			Status:  "error",
-			Message: "خطأ في البيانات",
+			Message: "Invalid data",
 			Data:    messages,
 		})
 		return
@@ -87,7 +87,7 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(dto.UserResponseDTO{
 		Status:  "success",
-		Message: "تم إنشاء المستخدم بنجاح",
+		Message: "User created successfully",
 		Data:    user,
 	})
 }
@@ -115,7 +115,7 @@ func (h *UserHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
 	if len(users) == 0 {
 		json.NewEncoder(w).Encode(dto.UserResponseDTO{
 			Status:  "success",
-			Message: "لا يوجد مستخدمين حتى الآن",
+			Message: "No users found",
 			Count:   0,
 			Data:    []interface{}{},
 		})
@@ -124,7 +124,7 @@ func (h *UserHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
 
 	json.NewEncoder(w).Encode(dto.UserResponseDTO{
 		Status:  "success",
-		Message: "تم جلب المستخدمين بنجاح",
+		Message: "Users retrieved successfully",
 		Count:   len(users),
 		Data:    users,
 	})
